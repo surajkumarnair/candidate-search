@@ -17,6 +17,7 @@ ASP.NET Core 8 Web API plus a React + TypeScript UI for candidate registration/l
 - MUI v5 + `makeStyles`, React Router
 - React Hook Form + Yup for login validation
 - Plain `fetch` API client (JWT in `localStorage`)
+- MUI snackbar toaster for success/error feedback
 - Table skeleton loader and sortable column headers (`age`, `createdAt`, `lastLoginAt`)
 
 ## Project structure
@@ -91,7 +92,7 @@ Seeded login for quick try: `anjali@example.com` / `CsDemo#Safe9247`.
 | Loading | Table skeleton while search is in flight |
 | Sorting | Click Age / Created / Last login headers; active column shows direction icon |
 | Empty | Explicit “no candidates match your filters” message |
-| Errors | Readable API / network / validation messages (not blank screens) |
+| Errors | Backend ProblemDetails (and network failures) shown in a red error toast; filter validation is not blocked on the FE |
 | Pagination | Previous / next style controls wired to `page` / `pageSize` |
 
 ## Main API endpoints

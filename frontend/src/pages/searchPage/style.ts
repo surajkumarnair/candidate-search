@@ -37,9 +37,6 @@ const style = makeStyles((theme: Theme) => ({
 		textAlign: 'center',
 		color: theme.palette.text.secondary,
 	},
-	error: {
-		marginBottom: theme.spacing(2),
-	},
 }));
 
 export default style;

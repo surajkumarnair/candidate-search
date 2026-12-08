@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Paper, Typography } from '@mui/material';
+import { Box, Button, Paper, Typography } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { searchCandidates } from '../../api/candidatesApi';
 import { ApiError, isAbortError } from '../../api/client';
@@ -7,77 +7,79 @@ import Pagination from '../../components/pagination';
 import ResultsTable, { type SortableColumn } from '../../components/resultsTable';
 import ResultsTableSkeleton from '../../components/resultsTable/ResultsTableSkeleton';
 import SearchFilters from '../../components/searchFilters';
+import { useToast } from '../../context/toastContext';
 import {
 	DEFAULT_SEARCH_FILTERS,
 	type CandidateListItem,
 	type SearchFilters as SearchFiltersModel,
 } from '../../types/api';
-import { getSearchValidationError } from './helper';
 import style from './style';
 
 const SearchPage = () => {
 	const classes = style();
 	const { logout } = useAuth();
+	const { showToaster } = useToast();
 	const [filters, setFilters] = useState<SearchFiltersModel>(DEFAULT_SEARCH_FILTERS);
 	const [items, setItems] = useState<CandidateListItem[]>([]);
 	const [totalCount, setTotalCount] = useState(0);
 	const [isLoading, setIsLoading] = useState(false);
-	const [error, setError] = useState('');
 	const [hasSearched, setHasSearched] = useState(false);
 	const abortRef = useRef<AbortController | null>(null);
 
-	const runSearch = useCallback(async (nextFilters: SearchFiltersModel) => {
-		const validationError = getSearchValidationError(nextFilters);
-		if (validationError) {
-			setError(validationError);
+	const runSearch = useCallback(
+		async (nextFilters: SearchFiltersModel, options?: { notifySuccess?: boolean }) => {
+			abortRef.current?.abort();
+			const controller = new AbortController();
+			abortRef.current = controller;
+
+			setIsLoading(true);
 			setHasSearched(true);
-			setIsLoading(false);
-			return;
-		}
 
-		abortRef.current?.abort();
-		const controller = new AbortController();
-		abortRef.current = controller;
+			try {
+				const response = await searchCandidates(nextFilters, controller.signal);
+				setItems(response.items);
+				setTotalCount(response.totalCount);
+				setFilters((current) => ({
+					...current,
+					page: response.page,
+					pageSize: response.pageSize,
+				}));
 
-		setIsLoading(true);
-		setError('');
-		setHasSearched(true);
+				if (options?.notifySuccess) {
+					if (response.totalCount === 0) {
+						showToaster('No candidates matched your filters.', 'info');
+					} else {
+						showToaster(`Found ${response.totalCount} candidates.`, 'success');
+					}
+				}
+			} catch (err) {
+				if (isAbortError(err)) {
+					return;
+				}
 
-		try {
-			const response = await searchCandidates(nextFilters, controller.signal);
-			setItems(response.items);
-			setTotalCount(response.totalCount);
-			setFilters((current) => ({
-				...current,
-				page: response.page,
-				pageSize: response.pageSize,
-			}));
-		} catch (err) {
-			if (isAbortError(err)) {
-				return;
+				if (err instanceof ApiError && err.status === 401) {
+					return;
+				}
+
+				setItems([]);
+				setTotalCount(0);
+
+				if (err instanceof ApiError) {
+					showToaster(err.message, 'error');
+				} else {
+					showToaster('Unable to load candidates. Check that the API is running.', 'error');
+				}
+			} finally {
+				if (abortRef.current === controller) {
+					setIsLoading(false);
+				}
 			}
-
-			if (err instanceof ApiError && err.status === 401) {
-				return;
-			}
-
-			setItems([]);
-			setTotalCount(0);
-
-			if (err instanceof ApiError) {
-				setError(err.message);
-			} else {
-				setError('Unable to load candidates. Check that the API is running.');
-			}
-		} finally {
-			if (abortRef.current === controller) {
-				setIsLoading(false);
-			}
-		}
-	}, []);
+		},
+		[showToaster],
+	);
 
 	useEffect(() => {
-		void runSearch(DEFAULT_SEARCH_FILTERS);
+		void runSearch(DEFAULT_SEARCH_FILTERS, { notifySuccess: false });
 
 		return () => {
 			abortRef.current?.abort();
@@ -85,18 +87,18 @@ const SearchPage = () => {
 	}, [runSearch]);
 
 	const handleSearch = () => {
-		void runSearch({ ...filters, page: 1 });
+		void runSearch({ ...filters, page: 1 }, { notifySuccess: true });
 	};
 
 	const handleReset = () => {
 		setFilters(DEFAULT_SEARCH_FILTERS);
-		void runSearch(DEFAULT_SEARCH_FILTERS);
+		void runSearch(DEFAULT_SEARCH_FILTERS, { notifySuccess: true });
 	};
 
 	const handlePageChange = (page: number) => {
 		const next = { ...filters, page };
 		setFilters(next);
-		void runSearch(next);
+		void runSearch(next, { notifySuccess: true });
 	};
 
 	const handleSortChange = (column: SortableColumn) => {
@@ -116,7 +118,12 @@ const SearchPage = () => {
 			page: 1,
 		};
 		setFilters(next);
-		void runSearch(next);
+		void runSearch(next, { notifySuccess: true });
+	};
+
+	const handleLogout = () => {
+		logout();
+		showToaster('Signed out successfully.', 'success');
 	};
 
 	return (
@@ -130,7 +137,7 @@ const SearchPage = () => {
 						Filter and browse candidate profiles.
 					</Typography>
 				</Box>
-				<Button variant="outlined" color="secondary" onClick={logout}>
+				<Button variant="outlined" color="secondary" onClick={handleLogout}>
 					Logout
 				</Button>
 			</Box>
@@ -153,12 +160,6 @@ const SearchPage = () => {
 					) : null}
 				</Box>
 
-				{error ? (
-					<Alert severity="error" className={classes.error}>
-						{error}
-					</Alert>
-				) : null}
-
 				{isLoading ? (
 					<ResultsTableSkeleton
 						rowCount={filters.pageSize}
@@ -167,7 +168,7 @@ const SearchPage = () => {
 					/>
 				) : null}
 
-				{!isLoading && !error && hasSearched && items.length === 0 ? (
+				{!isLoading && hasSearched && items.length === 0 ? (
 					<Box className={classes.emptyState}>
 						<Typography variant="subtitle1">No candidates match your filters</Typography>
 						<Typography variant="body2">Try adjusting age, education, or location.</Typography>

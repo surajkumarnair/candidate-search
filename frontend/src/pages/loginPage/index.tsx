@@ -1,18 +1,18 @@
-import { Alert, Box, Button, TextField, Typography } from '@mui/material';
+import { Box, Button, TextField, Typography } from '@mui/material';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
+import { useToast } from '../../context/toastContext';
 import { loginDefaultValues, loginSchema, type LoginFormValues } from './formHelper';
 import style from './style';
 
 const LoginPage = () => {
 	const classes = style();
 	const { isAuthenticated, login } = useAuth();
+	const { showToaster } = useToast();
 	const navigate = useNavigate();
-	const [apiError, setApiError] = useState('');
 
 	const {
 		control,
@@ -29,18 +29,17 @@ const LoginPage = () => {
 	}
 
 	const onSubmit = async (values: LoginFormValues) => {
-		setApiError('');
-
 		try {
 			await login(values.email.trim(), values.password);
+			showToaster('Signed in successfully.', 'success');
 			navigate('/search', { replace: true });
 		} catch (err) {
 			if (err instanceof ApiError) {
-				setApiError(err.message || 'Unable to sign in.');
+				showToaster(err.message || 'Unable to sign in.', 'error');
 				return;
 			}
 
-			setApiError('Unable to sign in. Check that the API is running.');
+			showToaster('Unable to sign in. Check that the API is running.', 'error');
 		}
 	};
 
@@ -102,12 +101,6 @@ const LoginPage = () => {
 							)}
 						/>
 					</Box>
-
-					{apiError ? (
-						<Alert severity="error" className={classes.error}>
-							{apiError}
-						</Alert>
-					) : null}
 
 					<Button
 						className={classes.submit}

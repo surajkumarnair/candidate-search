@@ -83,10 +83,6 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 		throw new ApiError(message, response.status, fieldErrors);
 	}
 
-	if (response.status === 204) {
-		return undefined as T;
-	}
-
 	return (await response.json()) as T;
 }
 
@@ -102,24 +98,45 @@ async function readErrorPayload(response: Response): Promise<ErrorPayload> {
 			const firstFieldErrors = Object.values(data.errors).find((messages) => messages?.length);
 			if (firstFieldErrors?.length) {
 				return {
-					message: firstFieldErrors[0],
+					message: formatErrorMessage(firstFieldErrors[0]),
 					fieldErrors: data.errors,
 				};
 			}
 		}
 
 		if (data.detail) {
-			return { message: data.detail, fieldErrors: data.errors };
+			return { message: formatErrorMessage(data.detail), fieldErrors: data.errors };
 		}
 
 		if (data.title) {
-			return { message: data.title, fieldErrors: data.errors };
+			return { message: formatErrorMessage(data.title), fieldErrors: data.errors };
 		}
 	} catch {
 		// Fall through to status-based defaults.
 	}
 
 	return { message: getFallbackMessage(response.status) };
+}
+
+/** Sentence-case API messages for toast/UI display (e.g. minAge → Min age). */
+function formatErrorMessage(message: string): string {
+	const trimmed = message.trim();
+	if (!trimmed) {
+		return trimmed;
+	}
+
+	const withSpacedFields = trimmed
+		.replace(/\bminAge\b/g, 'min age')
+		.replace(/\bmaxAge\b/g, 'max age')
+		.replace(/\bpageSize\b/g, 'page size')
+		.replace(/\bcreatedFrom\b/g, 'created from')
+		.replace(/\bcreatedTo\b/g, 'created to')
+		.replace(/\blastLoginFrom\b/g, 'last login from')
+		.replace(/\blastLoginTo\b/g, 'last login to')
+		.replace(/\bsortOrder\b/g, 'sort order')
+		.replace(/\bsortBy\b/g, 'sort by');
+
+	return withSpacedFields.charAt(0).toUpperCase() + withSpacedFields.slice(1);
 }
 
 function getFallbackMessage(status: number): string {

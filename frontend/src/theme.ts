@@ -15,6 +15,12 @@ const theme = createTheme({
 			dark: '#0c1440',
 			light: '#535eaa',
 		},
+		error: {
+			main: '#d32f2f',
+			dark: '#b71c1c',
+			light: '#ef5350',
+			contrastText: '#ffffff',
+		},
 		background: {
 			default: '#eef1f6',
 			paper: '#ffffff',

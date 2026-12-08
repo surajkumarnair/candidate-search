@@ -141,9 +141,6 @@ const style = makeStyles((theme: Theme) => ({
 			boxShadow: '0 10px 22px rgba(0, 147, 69, 0.34)',
 		},
 	},
-	error: {
-		marginBottom: theme.spacing(2),
-	},
 }));
 
 export default style;
