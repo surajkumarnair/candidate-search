@@ -1,93 +1,127 @@
-import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material';
-import { useState, type FormEvent } from 'react';
+import { Alert, Box, Button, TextField, Typography } from '@mui/material';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
+import { loginDefaultValues, loginSchema, type LoginFormValues } from './formHelper';
 import style from './style';
 
 const LoginPage = () => {
 	const classes = style();
 	const { isAuthenticated, login } = useAuth();
 	const navigate = useNavigate();
+	const [apiError, setApiError] = useState('');
 
-	const [email, setEmail] = useState('anjali@example.com');
-	const [password, setPassword] = useState('Password@123');
-	const [error, setError] = useState('');
-	const [isSubmitting, setIsSubmitting] = useState(false);
+	const {
+		control,
+		handleSubmit,
+		formState: { isSubmitting },
+	} = useForm<LoginFormValues>({
+		resolver: yupResolver(loginSchema),
+		defaultValues: loginDefaultValues,
+		mode: 'onBlur',
+	});
 
 	if (isAuthenticated) {
 		return <Navigate to="/search" replace />;
 	}
 
-	const handleSubmit = async (event: FormEvent) => {
-		event.preventDefault();
-		setError('');
-		setIsSubmitting(true);
+	const onSubmit = async (values: LoginFormValues) => {
+		setApiError('');
 
 		try {
-			await login(email.trim(), password);
+			await login(values.email.trim(), values.password);
 			navigate('/search', { replace: true });
 		} catch (err) {
 			if (err instanceof ApiError) {
-				setError(err.message);
-			} else {
-				setError('Unable to sign in. Check that the API is running.');
+				setApiError(err.message || 'Unable to sign in.');
+				return;
 			}
-		} finally {
-			setIsSubmitting(false);
+
+			setApiError('Unable to sign in. Check that the API is running.');
 		}
 	};
 
 	return (
 		<Box className={classes.root}>
-			<Paper className={classes.card} component="form" onSubmit={handleSubmit} elevation={0}>
-				<Typography variant="h4" className={classes.title}>
-					Candidate Search
-				</Typography>
-				<Typography variant="body2" className={classes.subtitle}>
-					Sign in to search candidate profiles.
-				</Typography>
+			<Box className={classes.brandPanel}>
+				<Box className={classes.brandContent}>
+					<Typography className={classes.brandEyebrow}>Candidate Search</Typography>
+					<Typography className={classes.brandTitle}>
+						Find the right candidates with clear filters and fast search.
+					</Typography>
+					<Typography className={classes.brandSubtitle}>
+						Browse profiles by age, education, location, and activity — with results powered by the Candidate
+						Search API.
+					</Typography>
+				</Box>
+			</Box>
 
-				<TextField
-					className={classes.field}
-					label="Email"
-					type="email"
-					value={email}
-					onChange={(event) => setEmail(event.target.value)}
-					required
-					fullWidth
-					autoComplete="username"
-				/>
+			<Box className={classes.formPanel}>
+				<Box className={classes.formCard} component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
+					<Box className={classes.logoMark}>CS</Box>
+					<Typography className={classes.title}>Welcome back</Typography>
+					<Typography className={classes.subtitle}>
+						Sign in with your email and password to continue.
+					</Typography>
 
-				<TextField
-					className={classes.field}
-					label="Password"
-					type="password"
-					value={password}
-					onChange={(event) => setPassword(event.target.value)}
-					required
-					fullWidth
-					autoComplete="current-password"
-				/>
+					<Box className={classes.fields}>
+						<Controller
+							name="email"
+							control={control}
+							render={({ field, fieldState: { error } }) => (
+								<TextField
+									{...field}
+									className={classes.field}
+									label="Email"
+									type="email"
+									fullWidth
+									autoComplete="username"
+									error={Boolean(error)}
+									helperText={error?.message ?? ' '}
+								/>
+							)}
+						/>
 
-				{error ? (
-					<Alert severity="error" className={classes.error}>
-						{error}
-					</Alert>
-				) : null}
+						<Controller
+							name="password"
+							control={control}
+							render={({ field, fieldState: { error } }) => (
+								<TextField
+									{...field}
+									className={classes.field}
+									label="Password"
+									type="password"
+									fullWidth
+									autoComplete="current-password"
+									error={Boolean(error)}
+									helperText={error?.message ?? ' '}
+								/>
+							)}
+						/>
+					</Box>
 
-				<Button
-					className={classes.submit}
-					type="submit"
-					variant="contained"
-					color="primary"
-					fullWidth
-					size="large"
-					disabled={isSubmitting}
-				>
-					{isSubmitting ? 'Signing in…' : 'Login'}
-				</Button>
-			</Paper>
+					{apiError ? (
+						<Alert severity="error" className={classes.error}>
+							{apiError}
+						</Alert>
+					) : null}
+
+					<Button
+						className={classes.submit}
+						type="submit"
+						variant="contained"
+						color="primary"
+						fullWidth
+						size="large"
+						disabled={isSubmitting}
+					>
+						{isSubmitting ? 'Signing in…' : 'Login'}
+					</Button>
+				</Box>
+			</Box>
 		</Box>
 	);
 };

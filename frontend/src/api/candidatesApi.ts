@@ -1,7 +1,10 @@
 import type { CandidateSearchResponse, SearchFilters } from '../types/api';
 import { apiRequest } from './client';
 
-export function searchCandidates(filters: SearchFilters): Promise<CandidateSearchResponse> {
+export function searchCandidates(
+	filters: SearchFilters,
+	signal?: AbortSignal,
+): Promise<CandidateSearchResponse> {
 	const params = new URLSearchParams();
 
 	params.set('page', String(filters.page));
@@ -51,5 +54,7 @@ export function searchCandidates(filters: SearchFilters): Promise<CandidateSearc
 		params.set('sortOrder', filters.sortOrder);
 	}
 
-	return apiRequest<CandidateSearchResponse>(`/api/candidates/search?${params.toString()}`);
+	return apiRequest<CandidateSearchResponse>(`/api/candidates/search?${params.toString()}`, {
+		signal,
+	});
 }

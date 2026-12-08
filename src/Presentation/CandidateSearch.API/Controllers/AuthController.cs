@@ -28,6 +28,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
 	[AllowAnonymous]
 	[HttpPost("login")]
 	[ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest)]
 	[ProducesResponseType(StatusCodes.Status401Unauthorized)]
 	public async Task<ActionResult<LoginResponse>> Login(LoginCommand command, CancellationToken cancellationToken)
 	{

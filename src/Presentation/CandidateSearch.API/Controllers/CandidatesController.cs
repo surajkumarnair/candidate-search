@@ -15,6 +15,7 @@ public sealed class CandidatesController(ISender sender) : ControllerBase
 	/// Searches candidates with optional filters, sorting, and pagination.
 	[HttpGet("search")]
 	[ProducesResponseType(typeof(CandidateSearchResponse), StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest)]
 	[ProducesResponseType(StatusCodes.Status401Unauthorized)]
 	public async Task<ActionResult<CandidateSearchResponse>> Search(
 		[FromQuery] SearchCandidatesQuery query,

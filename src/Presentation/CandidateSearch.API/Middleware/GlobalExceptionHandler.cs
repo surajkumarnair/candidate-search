@@ -12,22 +12,32 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
 		Exception exception,
 		CancellationToken cancellationToken)
 	{
-		var problem = BuildProblem(exception);
+		var problem = BuildProblem(exception, httpContext);
+		var statusCode = problem.Status ?? StatusCodes.Status500InternalServerError;
 
-		if (problem.Status == StatusCodes.Status500InternalServerError)
-		{
-			logger.LogError(exception, "An unexpected error occurred.");
-		}
+		LogException(exception, statusCode);
 
-		httpContext.Response.StatusCode = problem.Status ?? StatusCodes.Status500InternalServerError;
+		httpContext.Response.StatusCode = statusCode;
+		httpContext.Response.ContentType = "application/problem+json";
 		await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
 
 		return true;
 	}
 
-	private static ProblemDetails BuildProblem(Exception exception)
+	private void LogException(Exception exception, int statusCode)
 	{
-		return exception switch
+		if (statusCode >= StatusCodes.Status500InternalServerError)
+		{
+			logger.LogError(exception, "An unexpected error occurred.");
+			return;
+		}
+
+		logger.LogWarning(exception, "Request failed with status {StatusCode}.", statusCode);
+	}
+
+	private static ProblemDetails BuildProblem(Exception exception, HttpContext httpContext)
+	{
+		var problem = exception switch
 		{
 			ValidationException validationException => BuildValidationProblem(validationException),
 			NotFoundException => BuildProblem(StatusCodes.Status404NotFound, "Not found", exception.Message),
@@ -36,21 +46,27 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
 			ConflictException => BuildProblem(StatusCodes.Status409Conflict, "Conflict", exception.Message),
 			_ => BuildProblem(StatusCodes.Status500InternalServerError, "Server error", "An unexpected error occurred.")
 		};
+
+		problem.Instance = httpContext.Request.Path;
+		problem.Extensions["traceId"] = httpContext.TraceIdentifier;
+
+		return problem;
 	}
 
 	private static ValidationProblemDetails BuildValidationProblem(ValidationException exception)
 	{
 		var errors = exception.Errors
-			.GroupBy(failure => failure.PropertyName)
+			.GroupBy(failure => string.IsNullOrWhiteSpace(failure.PropertyName) ? "request" : failure.PropertyName)
 			.ToDictionary(
 				group => group.Key,
-				group => group.Select(failure => failure.ErrorMessage).ToArray());
+				group => group.Select(failure => failure.ErrorMessage).Distinct().ToArray());
 
 		return new ValidationProblemDetails(errors)
 		{
 			Status = StatusCodes.Status400BadRequest,
 			Title = "Validation failed",
-			Detail = "One or more fields are invalid."
+			Detail = errors.Values.SelectMany(messages => messages).FirstOrDefault()
+				?? "One or more fields are invalid."
 		};
 	}
 

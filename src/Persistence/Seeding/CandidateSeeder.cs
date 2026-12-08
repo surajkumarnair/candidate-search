@@ -21,7 +21,7 @@ public sealed class CandidateSeeder(
 		}
 
 		var now = dateTimeProvider.UtcNow;
-		var passwordHash = passwordHasher.Hash("Password@123");
+		var passwordHash = passwordHasher.Hash("CsDemo#Safe9247");
 
 		var candidates = new List<Candidate>
 		{
@@ -55,7 +55,7 @@ public sealed class CandidateSeeder(
 		dbContext.Candidates.AddRange(candidates);
 		await dbContext.SaveChangesAsync(cancellationToken);
 
-		logger.LogInformation("Seeded {Count} sample candidates. Default password for seeded users: Password@123", candidates.Count);
+		logger.LogInformation("Seeded {Count} sample candidates. Default password for seeded users: CsDemo#Safe9247", candidates.Count);
 	}
 
 	private static Candidate Create(

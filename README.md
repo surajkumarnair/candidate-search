@@ -10,11 +10,14 @@ ASP.NET Core 8 Web API plus a React + TypeScript UI for candidate registration/l
 - MediatR commands/queries, FluentValidation
 - EF Core 8 + PostgreSQL (Npgsql)
 - JWT Bearer auth, BCrypt password hashing
+- Global exception handler returning `application/problem+json`
 
 **Frontend**
-- Vite + React + TypeScript
-- React Router
+- Vite + React + TypeScript (dev server on port **3000**)
+- MUI v5 + `makeStyles`, React Router
+- React Hook Form + Yup for login validation
 - Plain `fetch` API client (JWT in `localStorage`)
+- Table skeleton loader and sortable column headers (`age`, `createdAt`, `lastLoginAt`)
 
 ## Project structure
 
@@ -59,7 +62,7 @@ If you cannot install PostgreSQL on your machine, use a free hosted database in 
    dotnet run --project src\Presentation\CandidateSearch.API\CandidateSearch.API.csproj --urls http://127.0.0.1:5130
    ```
 
-   On first start the API applies migrations and seeds 25 sample candidates (password `Password@123`).
+   On first start the API applies migrations and seeds 25 sample candidates (password `CsDemo#Safe9247`).
 
 3. Swagger: `http://127.0.0.1:5130/swagger`
 
@@ -76,7 +79,20 @@ npm run dev
 Open `http://127.0.0.1:3000`.  
 API base URL comes from `frontend/.env.development` (`VITE_API_BASE_URL=http://127.0.0.1:5130`).
 
-Seeded login for quick try: `anjali@example.com` / `Password@123`.
+Seeded login for quick try: `anjali@example.com` / `CsDemo#Safe9247`.
+
+## Frontend behaviour
+
+| Concern | Behaviour |
+| --- | --- |
+| Login | Yup + React Hook Form; field and API errors shown in the form |
+| Auth storage | JWT in `localStorage`; cleared and redirected to login on **authenticated** 401 |
+| Search filters | Age, gender, location, education checkboxes, created/last-login date ranges, Search / Reset |
+| Loading | Table skeleton while search is in flight |
+| Sorting | Click Age / Created / Last login headers; active column shows direction icon |
+| Empty | Explicit “no candidates match your filters” message |
+| Errors | Readable API / network / validation messages (not blank screens) |
+| Pagination | Previous / next style controls wired to `page` / `pageSize` |
 
 ## Main API endpoints
 
@@ -91,7 +107,7 @@ Seeded login for quick try: `anjali@example.com` / `Password@123`.
 ```json
 {
   "email": "user@example.com",
-  "password": "Password@123",
+  "password": "CsDemo#Safe9247",
   "name": "Anjali",
   "dateOfBirth": "1998-03-12",
   "gender": "Female",
@@ -104,25 +120,30 @@ Seeded login for quick try: `anjali@example.com` / `Password@123`.
 
 `page`, `pageSize`, `minAge`, `maxAge`, `gender`, `location`, `education` (comma-separated), `createdFrom`, `createdTo`, `lastLoginFrom`, `lastLoginTo`, `sortBy`, `sortOrder`
 
+### Error responses
+
+Failures return RFC 7807-style Problem Details (`application/problem+json`) with `title`, `status`, `detail`, and `traceId` where applicable. FluentValidation and model-binding errors use `ValidationProblemDetails` with an `errors` map. JWT challenge / forbid also return Problem Details instead of an empty body.
+
 ## Assumptions (where the brief was ambiguous)
 
 - One `candidates` table holds both login credentials and profile fields.
 - Age is derived from `date_of_birth`; age filters convert to birth-date bounds in SQL.
 - Gender and location filters are case-insensitive exact matches.
-- Education filter is a single SQL `IN (...)` from a comma-separated list. Stored values: `B.Tech`, `M.Tech`, `MBA`, `MCA`, `PhD`.
+- Education filter is a single SQL `IN (...)` from a comma-separated list. Stored values: `B.Tech`, `M.Tech`, `MBA`, `MCA`, `PhD`. Incoming values without dots (e.g. `BTech`) are normalized.
 - Inclusive date filters: `createdFrom`/`createdTo` and `lastLoginFrom`/`lastLoginTo`.
 - Candidates with `last_login_at = null` do **not** match last-login filters.
 - Default sort when `sortBy`/`sortOrder` are omitted: `createdAt DESC`.
 - Allowed `sortBy`: `createdAt`, `lastLoginAt`, `age`.
 - The logged-in candidate is excluded in the EF/SQL query (`Id != current user`), not after loading results.
 - Filtering, counting, sorting, and `Skip`/`Take` all run in PostgreSQL.
-- Frontend stores the JWT in `localStorage` and redirects to login on 401.
+- Frontend stores the JWT in `localStorage`. Login 401 (bad credentials) shows the API message and does **not** treat it as session expiry.
+- Seed password uses a non-breached demo value (`CsDemo#Safe9247`) instead of the brief’s sample `Password@123`.
 
 ## Seeded users
 
-All seeded accounts use password `Password@123`. Examples: `anjali@example.com`, `rahul@example.com`.
+All seeded accounts use password `CsDemo#Safe9247`. Examples: `anjali@example.com`, `rahul@example.com`.
 
 ## Time spent / next steps
 
-- Time spent: _fill in before submission_
-- Next with more time: register UI, refresh tokens, docker-compose, search query unit tests, URL-synced filters, debounced search
+- Time spent: roughly half a day of focused implementation (backend + frontend + polish).
+- Next with more time: register UI, refresh tokens, docker-compose, search query unit tests, URL-synced filters, debounced search-as-you-type.

@@ -37,13 +37,6 @@ const style = makeStyles((theme: Theme) => ({
 		textAlign: 'center',
 		color: theme.palette.text.secondary,
 	},
-	loadingRow: {
-		display: 'flex',
-		alignItems: 'center',
-		gap: theme.spacing(1.5),
-		padding: theme.spacing(3, 1),
-		color: theme.palette.text.secondary,
-	},
 	error: {
 		marginBottom: theme.spacing(2),
 	},

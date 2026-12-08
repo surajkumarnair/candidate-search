@@ -1,36 +1,43 @@
 import { createTheme } from '@mui/material/styles';
 
-// Small theme so makeStyles and MUI components share the same colors.
+// Colors lean toward ICM login (navy + green primary action).
 const theme = createTheme({
 	palette: {
 		mode: 'light',
 		primary: {
-			main: '#1565c0',
-			dark: '#0d47a1',
-			light: '#42a5f5',
+			main: '#009345',
+			dark: '#007a39',
+			light: '#04b054',
+			contrastText: '#ffffff',
 		},
 		secondary: {
-			main: '#455a64',
+			main: '#131e5b',
+			dark: '#0c1440',
+			light: '#535eaa',
 		},
 		background: {
-			default: '#f4f6f8',
+			default: '#eef1f6',
 			paper: '#ffffff',
 		},
 		text: {
-			primary: '#1a2332',
-			secondary: '#5f6b7a',
+			primary: '#2a2a2a',
+			secondary: '#4e4e4e',
 		},
-		divider: '#e3e8ef',
+		divider: '#bbc6d2',
 	},
 	typography: {
-		fontFamily: '"Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+		fontFamily: 'Poppins, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 		h4: {
-			fontWeight: 700,
+			fontWeight: 600,
 		},
 		h5: {
-			fontWeight: 700,
+			fontWeight: 600,
 		},
 		h6: {
+			fontWeight: 600,
+		},
+		button: {
+			textTransform: 'none',
 			fontWeight: 600,
 		},
 	},
@@ -40,16 +47,27 @@ const theme = createTheme({
 	components: {
 		MuiButton: {
 			styleOverrides: {
-				root: {
-					textTransform: 'none',
-					fontWeight: 600,
+				containedPrimary: {
+					backgroundColor: '#009345',
+					'&:hover': {
+						backgroundColor: '#04b054',
+					},
 				},
 			},
 		},
-		MuiPaper: {
+		MuiOutlinedInput: {
 			styleOverrides: {
-				rounded: {
-					borderRadius: 12,
+				root: {
+					backgroundColor: '#fff',
+					'& .MuiOutlinedInput-notchedOutline': {
+						borderColor: '#bbc6d2',
+					},
+					'&:hover .MuiOutlinedInput-notchedOutline': {
+						borderColor: '#598fcc',
+					},
+					'&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+						borderColor: '#131e5b',
+					},
 				},
 			},
 		},

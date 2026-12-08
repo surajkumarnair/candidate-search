@@ -18,8 +18,10 @@ public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidat
 		}
 
 		var context = new ValidationContext<TRequest>(request);
-		var failures = validators
-			.Select(validator => validator.Validate(context))
+		var validationResults = await Task.WhenAll(
+			validators.Select(validator => validator.ValidateAsync(context, cancellationToken)));
+
+		var failures = validationResults
 			.SelectMany(result => result.Errors)
 			.Where(failure => failure is not null)
 			.ToList();

@@ -4,11 +4,13 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:5130
 
 export class ApiError extends Error {
 	status: number;
+	fieldErrors?: Record<string, string[]>;
 
-	constructor(message: string, status: number) {
+	constructor(message: string, status: number, fieldErrors?: Record<string, string[]>) {
 		super(message);
 		this.name = 'ApiError';
 		this.status = status;
+		this.fieldErrors = fieldErrors;
 	}
 }
 
@@ -19,6 +21,18 @@ type RequestOptions = {
 	signal?: AbortSignal;
 };
 
+type ErrorPayload = {
+	message: string;
+	fieldErrors?: Record<string, string[]>;
+};
+
+export function isAbortError(error: unknown): boolean {
+	return (
+		(error instanceof DOMException && error.name === 'AbortError') ||
+		(error instanceof Error && error.name === 'AbortError')
+	);
+}
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
 	const headers: Record<string, string> = {
 		Accept: 'application/json',
@@ -28,21 +42,35 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 		headers['Content-Type'] = 'application/json';
 	}
 
-	if (options.auth !== false) {
+	const requiresAuth = options.auth !== false;
+
+	if (requiresAuth) {
 		const token = getToken();
 		if (token) {
 			headers.Authorization = `Bearer ${token}`;
 		}
 	}
 
-	const response = await fetch(`${API_BASE_URL}${path}`, {
-		method: options.method ?? 'GET',
-		headers,
-		body: options.body === undefined ? undefined : JSON.stringify(options.body),
-		signal: options.signal,
-	});
+	let response: Response;
 
-	if (response.status === 401) {
+	try {
+		response = await fetch(`${API_BASE_URL}${path}`, {
+			method: options.method ?? 'GET',
+			headers,
+			body: options.body === undefined ? undefined : JSON.stringify(options.body),
+			signal: options.signal,
+		});
+	} catch (error) {
+		if (isAbortError(error)) {
+			throw error;
+		}
+
+		throw new ApiError('Unable to reach the server. Check that the API is running.', 0);
+	}
+
+	// Only treat 401 as session expiry for authenticated API calls.
+	// Login/register 401s must surface the server message (e.g. invalid credentials).
+	if (response.status === 401 && requiresAuth) {
 		clearToken();
 		if (window.location.pathname !== '/login') {
 			window.location.assign('/login');
@@ -51,8 +79,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 	}
 
 	if (!response.ok) {
-		const message = await readErrorMessage(response);
-		throw new ApiError(message, response.status);
+		const { message, fieldErrors } = await readErrorPayload(response);
+		throw new ApiError(message, response.status, fieldErrors);
 	}
 
 	if (response.status === 204) {
@@ -62,7 +90,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 	return (await response.json()) as T;
 }
 
-async function readErrorMessage(response: Response): Promise<string> {
+async function readErrorPayload(response: Response): Promise<ErrorPayload> {
 	try {
 		const data = (await response.json()) as {
 			detail?: string;
@@ -70,23 +98,47 @@ async function readErrorMessage(response: Response): Promise<string> {
 			errors?: Record<string, string[]>;
 		};
 
-		if (data.errors) {
-			const firstFieldErrors = Object.values(data.errors)[0];
+		if (data.errors && Object.keys(data.errors).length > 0) {
+			const firstFieldErrors = Object.values(data.errors).find((messages) => messages?.length);
 			if (firstFieldErrors?.length) {
-				return firstFieldErrors[0];
+				return {
+					message: firstFieldErrors[0],
+					fieldErrors: data.errors,
+				};
 			}
 		}
 
 		if (data.detail) {
-			return data.detail;
+			return { message: data.detail, fieldErrors: data.errors };
 		}
 
 		if (data.title) {
-			return data.title;
+			return { message: data.title, fieldErrors: data.errors };
 		}
 	} catch {
-		// Fall through to status text.
+		// Fall through to status-based defaults.
 	}
 
-	return response.statusText || 'Something went wrong.';
+	return { message: getFallbackMessage(response.status) };
+}
+
+function getFallbackMessage(status: number): string {
+	switch (status) {
+		case 400:
+			return 'The request is invalid.';
+		case 401:
+			return 'Invalid email or password.';
+		case 403:
+			return 'You do not have permission to do that.';
+		case 404:
+			return 'The requested resource was not found.';
+		case 409:
+			return 'This action conflicts with existing data.';
+		case 500:
+		case 502:
+		case 503:
+			return 'Something went wrong on the server. Please try again.';
+		default:
+			return 'Something went wrong. Please try again.';
+	}
 }

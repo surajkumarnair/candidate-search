@@ -20,6 +20,25 @@ builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddControllers()
 	.AddJsonOptions(options =>
 		options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.ApiBehaviorOptions>(options =>
+{
+	options.InvalidModelStateResponseFactory = context =>
+	{
+		var problem = new Microsoft.AspNetCore.Mvc.ValidationProblemDetails(context.ModelState)
+		{
+			Status = StatusCodes.Status400BadRequest,
+			Title = "Validation failed",
+			Detail = "One or more fields are invalid.",
+			Instance = context.HttpContext.Request.Path
+		};
+		problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+
+		return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(problem)
+		{
+			ContentTypes = { "application/problem+json" }
+		};
+	};
+});
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddApiSwagger();

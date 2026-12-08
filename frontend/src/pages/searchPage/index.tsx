@@ -1,16 +1,18 @@
-import { Alert, Box, Button, CircularProgress, Paper, Typography } from '@mui/material';
-import { useCallback, useEffect, useState } from 'react';
+import { Alert, Box, Button, Paper, Typography } from '@mui/material';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { searchCandidates } from '../../api/candidatesApi';
-import { ApiError } from '../../api/client';
+import { ApiError, isAbortError } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import Pagination from '../../components/pagination';
-import ResultsTable from '../../components/resultsTable';
+import ResultsTable, { type SortableColumn } from '../../components/resultsTable';
+import ResultsTableSkeleton from '../../components/resultsTable/ResultsTableSkeleton';
 import SearchFilters from '../../components/searchFilters';
 import {
 	DEFAULT_SEARCH_FILTERS,
 	type CandidateListItem,
 	type SearchFilters as SearchFiltersModel,
 } from '../../types/api';
+import { getSearchValidationError } from './helper';
 import style from './style';
 
 const SearchPage = () => {
@@ -22,14 +24,27 @@ const SearchPage = () => {
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState('');
 	const [hasSearched, setHasSearched] = useState(false);
+	const abortRef = useRef<AbortController | null>(null);
 
 	const runSearch = useCallback(async (nextFilters: SearchFiltersModel) => {
+		const validationError = getSearchValidationError(nextFilters);
+		if (validationError) {
+			setError(validationError);
+			setHasSearched(true);
+			setIsLoading(false);
+			return;
+		}
+
+		abortRef.current?.abort();
+		const controller = new AbortController();
+		abortRef.current = controller;
+
 		setIsLoading(true);
 		setError('');
 		setHasSearched(true);
 
 		try {
-			const response = await searchCandidates(nextFilters);
+			const response = await searchCandidates(nextFilters, controller.signal);
 			setItems(response.items);
 			setTotalCount(response.totalCount);
 			setFilters((current) => ({
@@ -38,6 +53,10 @@ const SearchPage = () => {
 				pageSize: response.pageSize,
 			}));
 		} catch (err) {
+			if (isAbortError(err)) {
+				return;
+			}
+
 			if (err instanceof ApiError && err.status === 401) {
 				return;
 			}
@@ -51,12 +70,18 @@ const SearchPage = () => {
 				setError('Unable to load candidates. Check that the API is running.');
 			}
 		} finally {
-			setIsLoading(false);
+			if (abortRef.current === controller) {
+				setIsLoading(false);
+			}
 		}
 	}, []);
 
 	useEffect(() => {
 		void runSearch(DEFAULT_SEARCH_FILTERS);
+
+		return () => {
+			abortRef.current?.abort();
+		};
 	}, [runSearch]);
 
 	const handleSearch = () => {
@@ -70,6 +95,26 @@ const SearchPage = () => {
 
 	const handlePageChange = (page: number) => {
 		const next = { ...filters, page };
+		setFilters(next);
+		void runSearch(next);
+	};
+
+	const handleSortChange = (column: SortableColumn) => {
+		const isSameColumn = filters.sortBy === column;
+		let nextOrder = 'asc';
+
+		if (isSameColumn) {
+			nextOrder = filters.sortOrder === 'asc' ? 'desc' : 'asc';
+		} else if (column === 'createdAt' || column === 'lastLoginAt') {
+			nextOrder = 'desc';
+		}
+
+		const next = {
+			...filters,
+			sortBy: column,
+			sortOrder: nextOrder,
+			page: 1,
+		};
 		setFilters(next);
 		void runSearch(next);
 	};
@@ -108,17 +153,18 @@ const SearchPage = () => {
 					) : null}
 				</Box>
 
-				{isLoading ? (
-					<Box className={classes.loadingRow}>
-						<CircularProgress size={22} />
-						<Typography variant="body2">Loading candidates…</Typography>
-					</Box>
-				) : null}
-
 				{error ? (
 					<Alert severity="error" className={classes.error}>
 						{error}
 					</Alert>
+				) : null}
+
+				{isLoading ? (
+					<ResultsTableSkeleton
+						rowCount={filters.pageSize}
+						sortBy={filters.sortBy}
+						sortOrder={filters.sortOrder}
+					/>
 				) : null}
 
 				{!isLoading && !error && hasSearched && items.length === 0 ? (
@@ -130,7 +176,13 @@ const SearchPage = () => {
 
 				{!isLoading && items.length > 0 ? (
 					<>
-						<ResultsTable items={items} />
+						<ResultsTable
+							items={items}
+							sortBy={filters.sortBy}
+							sortOrder={filters.sortOrder}
+							onSortChange={handleSortChange}
+							disabled={isLoading}
+						/>
 						<Pagination
 							page={filters.page}
 							pageSize={filters.pageSize}
