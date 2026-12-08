@@ -1,0 +1,33 @@
+## Local Postgres sandbox (session-only binaries/data — do not commit)
+.pg-sandbox/
+
+## Cursor / IDE
+.cursor/
+
+## Local tooling
+.tools/
+
+## .NET
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.swp
+
+## Secrets / env
+.env
+**/appsettings.*.local.json
+
+## Logs / OS
+*.log
+logs/
+.DS_Store
+Thumbs.db
+
+## IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
