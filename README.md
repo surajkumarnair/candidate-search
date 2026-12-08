@@ -1,16 +1,20 @@
 # Candidate Search
 
-ASP.NET Core 8 Web API for candidate registration, JWT login, and database-level candidate search (filter, sort, paginate). Built with the same Clean Architecture style used in AppraisalHub, kept simple for readability.
-
-Frontend is not included yet.
+ASP.NET Core 8 Web API plus a React + TypeScript UI for candidate registration/login (JWT) and database-level candidate search (filter, sort, paginate). Backend follows the same Clean Architecture style used in AppraisalHub, kept simple for readability.
 
 ## Tech stack
 
+**Backend**
 - ASP.NET Core 8 Web API + Swagger
 - Clean Architecture: Domain, Application, Infrastructure, Persistence, Presentation
 - MediatR commands/queries, FluentValidation
 - EF Core 8 + PostgreSQL (Npgsql)
 - JWT Bearer auth, BCrypt password hashing
+
+**Frontend**
+- Vite + React + TypeScript
+- React Router
+- Plain `fetch` API client (JWT in `localStorage`)
 
 ## Project structure
 
@@ -21,10 +25,12 @@ Frontend is not included yet.
 | `src/Infrastructure` | JWT and BCrypt implementations |
 | `src/Persistence` | EF Core DbContext, migrations, seed data |
 | `src/Presentation/CandidateSearch.API` | Controllers, middleware, startup |
+| `frontend/` | React login + candidate search UI |
 
 ## Prerequisites
 
 - .NET 8 SDK
+- Node.js 18+ (for the frontend)
 - A PostgreSQL database you can reach over the network (local install is **not** required)
 
 ### PostgreSQL without installing software
@@ -32,12 +38,10 @@ Frontend is not included yet.
 If you cannot install PostgreSQL on your machine, use a free hosted database in the browser:
 
 1. Create a free project at [Neon](https://neon.tech) (or Supabase / any Postgres host).
-2. Copy the connection string they give you (it looks like `Host=...;Database=...;Username=...;Password=...` or a `postgresql://...` URI).
+2. Copy the connection string they give you.
 3. Put it in user secrets (see below). Do not commit real passwords.
 
-The API still uses PostgreSQL via Npgsql — only the *host* changes.
-
-## Setup
+## Setup — Backend
 
 1. Set secrets (preferred) so passwords stay out of source control:
 
@@ -48,19 +52,33 @@ The API still uses PostgreSQL via Npgsql — only the *host* changes.
    dotnet user-secrets set "Jwt:Key" "a-long-dev-only-secret-key-at-least-32-chars"
    ```
 
-   For Neon, open the dashboard → Connection details → use the Npgsql / .NET connection string (enable SSL).
-
-2. Run the API:
+2. Run the API (HTTP profile used by the frontend):
 
    ```powershell
-   dotnet run --project src\Presentation\CandidateSearch.API\CandidateSearch.API.csproj
+   $env:ASPNETCORE_ENVIRONMENT = "Development"
+   dotnet run --project src\Presentation\CandidateSearch.API\CandidateSearch.API.csproj --urls http://127.0.0.1:5130
    ```
 
    On first start the API applies migrations and seeds 25 sample candidates (password `Password@123`).
 
-3. Open Swagger (check the console for the HTTPS port), for example `https://localhost:7xxx/swagger`.
+3. Swagger: `http://127.0.0.1:5130/swagger`
 
-## Main endpoints
+CORS allows `http://localhost:5173` and `http://127.0.0.1:5173`.
+
+## Setup — Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open the Vite URL (usually `http://localhost:5173`).  
+API base URL comes from `frontend/.env.development` (`VITE_API_BASE_URL=http://127.0.0.1:5130`).
+
+Seeded login for quick try: `anjali@example.com` / `Password@123`.
+
+## Main API endpoints
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
@@ -82,17 +100,9 @@ The API still uses PostgreSQL via Npgsql — only the *host* changes.
 }
 ```
 
-Profile fields beyond email/password are included so search works without a separate profile API.
-
-### Search query parameters (all optional except paging defaults)
+### Search query parameters
 
 `page`, `pageSize`, `minAge`, `maxAge`, `gender`, `location`, `education` (comma-separated), `createdFrom`, `createdTo`, `lastLoginFrom`, `lastLoginTo`, `sortBy`, `sortOrder`
-
-Example:
-
-```
-GET /api/candidates/search?education=B.Tech,M.Tech,MBA&minAge=25&maxAge=32&page=1&pageSize=20&sortBy=createdAt&sortOrder=desc
-```
 
 ## Assumptions (where the brief was ambiguous)
 
@@ -106,6 +116,7 @@ GET /api/candidates/search?education=B.Tech,M.Tech,MBA&minAge=25&maxAge=32&page=
 - Allowed `sortBy`: `createdAt`, `lastLoginAt`, `age`.
 - The logged-in candidate is excluded in the EF/SQL query (`Id != current user`), not after loading results.
 - Filtering, counting, sorting, and `Skip`/`Take` all run in PostgreSQL.
+- Frontend stores the JWT in `localStorage` and redirects to login on 401.
 
 ## Seeded users
 
@@ -114,4 +125,4 @@ All seeded accounts use password `Password@123`. Examples: `anjali@example.com`,
 ## Time spent / next steps
 
 - Time spent: _fill in before submission_
-- Next with more time: React UI, refresh tokens, docker-compose, search query unit tests, URL-synced filters
+- Next with more time: register UI, refresh tokens, docker-compose, search query unit tests, URL-synced filters, debounced search
