@@ -63,7 +63,7 @@ If you cannot install PostgreSQL on your machine, use a free hosted database in 
 
 3. Swagger: `http://127.0.0.1:5130/swagger`
 
-CORS allows `http://localhost:5173` and `http://127.0.0.1:5173`.
+CORS allows `http://localhost:3000` and `http://127.0.0.1:3000`.
 
 ## Setup — Frontend
 
@@ -73,7 +73,7 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL (usually `http://localhost:5173`).  
+Open `http://127.0.0.1:3000`.  
 API base URL comes from `frontend/.env.development` (`VITE_API_BASE_URL=http://127.0.0.1:5130`).
 
 Seeded login for quick try: `anjali@example.com` / `Password@123`.
