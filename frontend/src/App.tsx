@@ -1,10 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { ProtectedRoute } from './auth/ProtectedRoute';
-import { LoginPage } from './pages/LoginPage';
-import { SearchPage } from './pages/SearchPage';
+import LoginPage from './pages/loginPage';
+import SearchPage from './pages/searchPage';
 
-export default function App() {
+const App = () => {
 	return (
 		<AuthProvider>
 			<Routes>
@@ -22,4 +22,6 @@ export default function App() {
 			</Routes>
 		</AuthProvider>
 	);
-}
+};
+
+export default App;

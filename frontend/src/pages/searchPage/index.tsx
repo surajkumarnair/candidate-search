@@ -1,17 +1,20 @@
+import { Alert, Box, Button, CircularProgress, Paper, Typography } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
-import { searchCandidates } from '../api/candidatesApi';
-import { ApiError } from '../api/client';
-import { useAuth } from '../auth/AuthContext';
-import { Pagination } from '../components/Pagination';
-import { ResultsTable } from '../components/ResultsTable';
-import { SearchFilters } from '../components/SearchFilters';
+import { searchCandidates } from '../../api/candidatesApi';
+import { ApiError } from '../../api/client';
+import { useAuth } from '../../auth/AuthContext';
+import Pagination from '../../components/pagination';
+import ResultsTable from '../../components/resultsTable';
+import SearchFilters from '../../components/searchFilters';
 import {
 	DEFAULT_SEARCH_FILTERS,
 	type CandidateListItem,
 	type SearchFilters as SearchFiltersModel,
-} from '../types/api';
+} from '../../types/api';
+import style from './style';
 
-export function SearchPage() {
+const SearchPage = () => {
+	const classes = style();
 	const { logout } = useAuth();
 	const [filters, setFilters] = useState<SearchFiltersModel>(DEFAULT_SEARCH_FILTERS);
 	const [items, setItems] = useState<CandidateListItem[]>([]);
@@ -56,32 +59,36 @@ export function SearchPage() {
 		void runSearch(DEFAULT_SEARCH_FILTERS);
 	}, [runSearch]);
 
-	function handleSearch() {
+	const handleSearch = () => {
 		void runSearch({ ...filters, page: 1 });
-	}
+	};
 
-	function handleReset() {
+	const handleReset = () => {
 		setFilters(DEFAULT_SEARCH_FILTERS);
 		void runSearch(DEFAULT_SEARCH_FILTERS);
-	}
+	};
 
-	function handlePageChange(page: number) {
+	const handlePageChange = (page: number) => {
 		const next = { ...filters, page };
 		setFilters(next);
 		void runSearch(next);
-	}
+	};
 
 	return (
-		<div className="page">
-			<header className="top-bar">
-				<div>
-					<h1>Candidate Search</h1>
-					<p className="muted">Filter and browse candidate profiles.</p>
-				</div>
-				<button type="button" className="secondary" onClick={logout}>
+		<Box className={classes.root}>
+			<Box className={classes.topBar}>
+				<Box>
+					<Typography variant="h4" className={classes.title}>
+						Candidate Search
+					</Typography>
+					<Typography variant="body2" className={classes.subtitle}>
+						Filter and browse candidate profiles.
+					</Typography>
+				</Box>
+				<Button variant="outlined" color="secondary" onClick={logout}>
 					Logout
-				</button>
-			</header>
+				</Button>
+			</Box>
 
 			<SearchFilters
 				filters={filters}
@@ -91,14 +98,34 @@ export function SearchPage() {
 				disabled={isLoading}
 			/>
 
-			<section className="card results-card">
-				<h2>Results</h2>
+			<Paper className={classes.resultsCard} elevation={0}>
+				<Box className={classes.resultsHeader}>
+					<Typography variant="h6">Results</Typography>
+					{!isLoading && totalCount > 0 ? (
+						<Typography variant="body2" color="textSecondary">
+							{totalCount} candidates
+						</Typography>
+					) : null}
+				</Box>
 
-				{isLoading ? <p className="muted">Loading candidates…</p> : null}
-				{error ? <p className="error">{error}</p> : null}
+				{isLoading ? (
+					<Box className={classes.loadingRow}>
+						<CircularProgress size={22} />
+						<Typography variant="body2">Loading candidates…</Typography>
+					</Box>
+				) : null}
+
+				{error ? (
+					<Alert severity="error" className={classes.error}>
+						{error}
+					</Alert>
+				) : null}
 
 				{!isLoading && !error && hasSearched && items.length === 0 ? (
-					<p className="muted">No candidates match your filters.</p>
+					<Box className={classes.emptyState}>
+						<Typography variant="subtitle1">No candidates match your filters</Typography>
+						<Typography variant="body2">Try adjusting age, education, or location.</Typography>
+					</Box>
 				) : null}
 
 				{!isLoading && items.length > 0 ? (
@@ -113,7 +140,9 @@ export function SearchPage() {
 						/>
 					</>
 				) : null}
-			</section>
-		</div>
+			</Paper>
+		</Box>
 	);
-}
+};
+
+export default SearchPage;
