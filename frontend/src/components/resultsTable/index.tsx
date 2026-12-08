@@ -69,16 +69,24 @@ const ResultsTable = ({ items, sortBy, sortOrder, onSortChange, disabled }: Prop
 				</TableHead>
 				<TableBody>
 					{items.map((item) => (
-						<TableRow key={item.id} hover>
-							<TableCell className={classes.bodyCell}>{item.name}</TableCell>
+						<TableRow key={item.id} hover className={classes.bodyRow}>
+							<TableCell className={`${classes.bodyCell} ${classes.nameCell}`}>{item.name}</TableCell>
 							<TableCell className={classes.bodyCell}>{item.age}</TableCell>
 							<TableCell className={classes.bodyCell}>
 								<Chip
 									className={classes.chip}
 									label={item.education}
 									size="small"
-									color="primary"
 									variant="outlined"
+									sx={{
+										borderColor: 'rgba(0, 147, 69, 0.45)',
+										color: '#007a39',
+										backgroundColor: 'rgba(0, 147, 69, 0.06)',
+										fontWeight: 600,
+										'&:hover': {
+											backgroundColor: 'rgba(0, 147, 69, 0.16)',
+										},
+									}}
 								/>
 							</TableCell>
 							<TableCell className={classes.bodyCell}>{item.location}</TableCell>

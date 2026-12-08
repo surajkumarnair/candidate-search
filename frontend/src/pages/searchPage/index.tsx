@@ -127,38 +127,53 @@ const SearchPage = () => {
 	};
 
 	return (
-		<Box className={classes.root}>
-			<Box className={classes.topBar}>
-				<Box>
-					<Typography variant="h4" className={classes.title}>
-						Candidate Search
-					</Typography>
-					<Typography variant="body2" className={classes.subtitle}>
-						Filter and browse candidate profiles.
-					</Typography>
-				</Box>
-				<Button variant="outlined" color="secondary" onClick={handleLogout}>
-					Logout
-				</Button>
-			</Box>
-
-			<SearchFilters
-				filters={filters}
-				onChange={setFilters}
-				onSearch={handleSearch}
-				onReset={handleReset}
-				disabled={isLoading}
-			/>
-
-			<Paper className={classes.resultsCard} elevation={0}>
-				<Box className={classes.resultsHeader}>
-					<Typography variant="h6">Results</Typography>
-					{!isLoading && totalCount > 0 ? (
-						<Typography variant="body2" color="textSecondary">
-							{totalCount} candidates
+		<Box className={classes.pageShell}>
+			<Box className={classes.root}>
+				<Box className={classes.topBar}>
+					<Box>
+						<Typography variant="h4" className={classes.title}>
+							Candidate Search
 						</Typography>
-					) : null}
+						<Typography variant="body2" className={classes.subtitle}>
+							Filter and browse candidate profiles.
+						</Typography>
+					</Box>
+					<Button
+						variant="outlined"
+						color="secondary"
+						className={classes.logoutButton}
+						onClick={handleLogout}
+						sx={{
+							borderColor: '#131e5b',
+							color: '#131e5b',
+							'&:hover': {
+								borderColor: '#009345',
+								backgroundColor: 'rgba(0, 147, 69, 0.08)',
+								color: '#009345',
+							},
+						}}
+					>
+						Logout
+					</Button>
 				</Box>
+
+				<SearchFilters
+					filters={filters}
+					onChange={setFilters}
+					onSearch={handleSearch}
+					onReset={handleReset}
+					disabled={isLoading}
+				/>
+
+				<Paper className={classes.resultsCard} elevation={0}>
+					<Box className={classes.resultsHeader}>
+						<Typography variant="h6">Results</Typography>
+						{!isLoading && totalCount > 0 ? (
+							<Typography component="span" className={classes.countBadge}>
+								{totalCount} candidates
+							</Typography>
+						) : null}
+					</Box>
 
 				{isLoading ? (
 					<ResultsTableSkeleton
@@ -193,7 +208,8 @@ const SearchPage = () => {
 						/>
 					</>
 				) : null}
-			</Paper>
+				</Paper>
+			</Box>
 		</Box>
 	);
 };

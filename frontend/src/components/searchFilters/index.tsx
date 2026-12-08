@@ -154,28 +154,64 @@ const SearchFilters = ({ filters, onChange, onSearch, onReset, disabled }: Props
 					Education
 				</Typography>
 				<FormGroup row>
-					{EDUCATION_OPTIONS.map((education) => (
-						<FormControlLabel
-							key={education}
-							control={
-								<Checkbox
-									checked={filters.educations.includes(education)}
-									onChange={() => toggleEducation(education)}
-									color="primary"
-									size="small"
-								/>
-							}
-							label={education}
-						/>
-					))}
+					{EDUCATION_OPTIONS.map((education) => {
+						const selected = filters.educations.includes(education);
+
+						return (
+							<FormControlLabel
+								key={education}
+								className={`${classes.educationOption} ${selected ? classes.educationOptionSelected : ''}`}
+								control={
+									<Checkbox
+										checked={selected}
+										onChange={() => toggleEducation(education)}
+										color="primary"
+										size="small"
+										sx={{
+											color: '#7aa890',
+											'&.Mui-checked': { color: '#009345' },
+										}}
+									/>
+								}
+								label={education}
+							/>
+						);
+					})}
 				</FormGroup>
 			</Box>
 
 			<Box className={classes.actions}>
-				<Button variant="contained" color="primary" onClick={onSearch} disabled={disabled}>
+				<Button
+					variant="contained"
+					color="primary"
+					className={classes.searchButton}
+					onClick={onSearch}
+					disabled={disabled}
+					sx={{
+						background: 'linear-gradient(90deg, #009345 0%, #04b054 100%)',
+						'&:hover': {
+							background: 'linear-gradient(90deg, #007a39 0%, #009345 100%)',
+						},
+					}}
+				>
 					Search
 				</Button>
-				<Button variant="outlined" color="secondary" onClick={onReset} disabled={disabled}>
+				<Button
+					variant="outlined"
+					color="secondary"
+					className={classes.resetButton}
+					onClick={onReset}
+					disabled={disabled}
+					sx={{
+						borderColor: '#131e5b',
+						color: '#131e5b',
+						'&:hover': {
+							borderColor: '#009345',
+							backgroundColor: 'rgba(0, 147, 69, 0.08)',
+							color: '#009345',
+						},
+					}}
+				>
 					Reset
 				</Button>
 			</Box>

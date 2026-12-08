@@ -24,16 +24,34 @@ const Pagination = ({ page, pageSize, totalCount, onPageChange, disabled }: Prop
 				<Button
 					variant="outlined"
 					size="small"
+					className={classes.pageButton}
 					disabled={disabled || isFirst}
 					onClick={() => onPageChange(page - 1)}
+					sx={{
+						borderColor: 'rgba(0, 147, 69, 0.45)',
+						color: '#009345',
+						'&:hover': {
+							borderColor: '#009345',
+							backgroundColor: 'rgba(0, 147, 69, 0.10)',
+						},
+					}}
 				>
 					Previous
 				</Button>
 				<Button
 					variant="outlined"
 					size="small"
+					className={classes.pageButton}
 					disabled={disabled || isLast}
 					onClick={() => onPageChange(page + 1)}
+					sx={{
+						borderColor: 'rgba(0, 147, 69, 0.45)',
+						color: '#009345',
+						'&:hover': {
+							borderColor: '#009345',
+							backgroundColor: 'rgba(0, 147, 69, 0.10)',
+						},
+					}}
 				>
 					Next
 				</Button>

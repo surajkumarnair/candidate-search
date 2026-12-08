@@ -8,6 +8,17 @@ import { useToast } from '../../context/toastContext';
 import { loginDefaultValues, loginSchema, type LoginFormValues } from './formHelper';
 import style from './style';
 
+const fieldSx = {
+	'& .MuiOutlinedInput-root': { backgroundColor: '#f8fbf9' },
+	'& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': {
+		borderColor: '#009345',
+	},
+	'& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
+		borderColor: '#009345',
+	},
+	'& .MuiInputLabel-root.Mui-focused': { color: '#009345' },
+};
+
 const LoginPage = () => {
 	const classes = style();
 	const { isAuthenticated, login } = useAuth();
@@ -61,12 +72,12 @@ const LoginPage = () => {
 			<Box className={classes.formPanel}>
 				<Box className={classes.formCard} component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
 					<Box className={classes.logoMark}>CS</Box>
-					<Typography className={classes.title}>Welcome back</Typography>
+					<Typography className={classes.title}>Welcome</Typography>
 					<Typography className={classes.subtitle}>
 						Sign in with your email and password to continue.
 					</Typography>
 
-					<Box className={classes.fields}>
+					<Box className={classes.fields} sx={{ mt: 4 }}>
 						<Controller
 							name="email"
 							control={control}
@@ -80,6 +91,7 @@ const LoginPage = () => {
 									autoComplete="username"
 									error={Boolean(error)}
 									helperText={error?.message ?? ' '}
+									sx={fieldSx}
 								/>
 							)}
 						/>
@@ -97,6 +109,7 @@ const LoginPage = () => {
 									autoComplete="current-password"
 									error={Boolean(error)}
 									helperText={error?.message ?? ' '}
+									sx={fieldSx}
 								/>
 							)}
 						/>
