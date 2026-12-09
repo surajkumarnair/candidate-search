@@ -86,7 +86,7 @@ Seeded login for quick try: `anjali@example.com` / `CsDemo#Safe9247`.
 
 | Concern | Behaviour |
 | --- | --- |
-| Login | Yup + React Hook Form; field and API errors shown in the form |
+| Login | Yup + React Hook Form for field validation; API success/errors via toaster |
 | Auth storage | JWT in `localStorage`; cleared and redirected to login on **authenticated** 401 |
 | Search filters | Age, gender, location, education checkboxes, created/last-login date ranges, Search / Reset |
 | Loading | Table skeleton while search is in flight |
