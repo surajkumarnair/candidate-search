@@ -146,5 +146,5 @@ All seeded accounts use password `CsDemo#Safe9247`. Examples: `anjali@example.co
 
 ## Time spent / next steps
 
-- Time spent: roughly half a day of focused implementation (backend + frontend + polish).
+- Time spent: about 1.5 days of focused implementation (backend + frontend + polish).
 - Next with more time: register UI, refresh tokens, docker-compose, search query unit tests, URL-synced filters, debounced search-as-you-type.
